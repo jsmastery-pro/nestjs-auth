@@ -1,0 +1,19 @@
+{
+  "name": "advanced-auth",
+  "private": true,
+  "description": "Session-based authentication with NestJS, Postgres, and a Next.js frontend",
+  "scripts": {
+    "postinstall": "pnpm --dir backend install && pnpm --dir frontend install",
+    "dev": "concurrently -n api,web -c blue,green \"pnpm --dir backend start:dev\" \"pnpm --dir frontend dev\"",
+    "dev:backend": "pnpm --dir backend start:dev",
+    "dev:frontend": "pnpm --dir frontend dev",
+    "build": "pnpm --dir backend build && pnpm --dir frontend build",
+    "db:up": "pnpm --dir backend db:up",
+    "db:migrate": "pnpm --dir backend db:migrate",
+    "db:studio": "pnpm --dir backend db:studio"
+  },
+  "devDependencies": {
+    "concurrently": "10.0.6"
+  },
+  "packageManager": "pnpm@11.10.0"
+}

@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #0a0a0a;
+  --surface: #141414;
+  --surface-2: #1b1b1b;
+  --line: #262624;
+  --chalk: #ededea;
+  --muted: #8c8c86;
+  --danger: #c4544a;
+  --ok: #7c9a72;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-chalk: var(--chalk);
+  --color-muted: var(--muted);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --tracking-label: 0.14em;
+  --tracking-wordmark: 0.18em;
+
+  --container-form: 25rem;
+}
+
+@theme {
+  --animate-rise: rise 300ms ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--chalk);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
+}
