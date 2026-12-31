@@ -28,8 +28,9 @@
 2. ⚙️ [Tech Stack](#tech-stack)
 3. 🔋 [Features](#features)
 4. 🤸 [Quick Start](#quick-start)
-5. 🔗 [Assets](#links)
-6. 🚀 [More](#more)
+5. 🛠️ [Troubleshooting](#troubleshooting)
+6. 🔗 [Assets](#links)
+7. 🚀 [More](#more)
 
 ## 🚨 Tutorial
 
@@ -106,8 +107,8 @@ Follow these steps to set up the project locally on your machine.
 Make sure you have the following installed on your machine:
 
 - [Git](https://git-scm.com/)
-- [Node.js](https://nodejs.org/en) (22.13 or later)
-- [pnpm](https://pnpm.io/) (`npm install -g pnpm`)
+- [Node.js](https://nodejs.org/en) (24.15 or later, or 22.22 or later)
+- [pnpm](https://pnpm.io/) 11 or later (`npm install -g pnpm`)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (for the local Postgres database)
 
 **Cloning the Repository**
@@ -145,6 +146,10 @@ EMAIL_FROM="onboarding@resend.dev"
 
 # Frontend
 FRONTEND_URL="http://localhost:3001"
+
+# API
+PORT=3000
+NODE_ENV=development
 ```
 
 Replace the placeholder values with your real credentials. You can get these by signing up at: [**Resend**](https://resend.com/).
@@ -172,7 +177,31 @@ pnpm dev
 
 Open [http://localhost:3001](http://localhost:3001) in your browser to view the project. The API runs on [http://localhost:3000](http://localhost:3000).
 
+The API logs `✅ Database connected` when it starts. If you change `backend/.env` later, restart the API, because watch mode doesn't reload on `.env` changes.
+
 For the API endpoints and how each part works, see the [backend README](https://github.com/jsmastery-pro/nestjs-auth/blob/main/backend/README.md).
+
+**Following along with the video?** The backend is the same code we write in the video, with two additions: CORS in `backend/src/main.ts` (the frontend runs on a different port, so the browser needs it), and `POST /auth/resend-verification`, the solution to the challenge from the email verification chapter. Try building it yourself first.
+
+## <a name="troubleshooting">🛠️ Troubleshooting</a>
+
+**Signup says "Internal server error"**
+Check the API terminal. It's almost always Resend: on the free tier, emails only go to the address you signed up to Resend with. Nothing gets saved when the email fails, so sign up again with that address.
+
+**Changed `.env` but nothing happened**
+Watch mode doesn't reload on `.env` changes. Stop the API and start it again.
+
+**An error about the Docker daemon**
+Docker Desktop isn't running. Open it and try again.
+
+**`The container name "/auth-postgres" is already in use`**
+An older `auth-postgres` container exists on your machine, for example from building along with the video. Remove it with `docker rm -f auth-postgres`. Its data lives in a Docker volume, so removing the container doesn't delete it.
+
+**Port 5432 is already in use**
+A local Postgres is running. Stop it, or change the left port in `backend/docker-compose.yml` and in `DATABASE_URL`.
+
+**A red warning on every `pnpm` command**
+Your Node version is a bit old. Update to Node 24.15 or later.
 
 ## <a name="links">🔗 Assets</a>
 

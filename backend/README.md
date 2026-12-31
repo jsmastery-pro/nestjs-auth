@@ -6,7 +6,7 @@ No third-party auth service. Every piece is written by hand.
 
 ## Stack
 
-- **NestJS** (API)
+- **NestJS 12** (API)
 - **PostgreSQL** in **Docker**, with **Drizzle ORM** (any Postgres works)
 - **Resend** for email, with **Handlebars** templates
 - **argon2** (Argon2id) for password hashing
@@ -49,16 +49,16 @@ All routes are under `/auth`. Success responses look like `{ success: true, stat
 |---|---|---|---|
 | POST | `/signup` | throttled | Create an account, send a verification email |
 | POST | `/verify` | | Verify email with `{ token }` from the email link |
-| POST | `/resend-verification` | throttled | Send a fresh verification link |
+| POST | `/resend-verification` | throttled | Send a fresh verification link (the chapter 06 challenge) |
 | POST | `/signin` | throttled | Check credentials, create a session, set the `session_id` cookie |
 | POST | `/signout` | | Delete the session and clear the cookie |
 | GET | `/me` | session | The current user |
 | POST | `/forgot-password` | throttled | Email a password reset link |
-| POST | `/reset-password` | throttled | Set a new password with `{ token, password }`, log out everywhere |
+| POST | `/reset-password` | | Set a new password with `{ token, password }`, log out everywhere |
 | POST | `/change-password` | session, throttled | Change password, log out every other session |
 | GET | `/admin` | session + `admin` role | Authorization example |
 
-Throttled routes allow 5 requests per minute per IP.
+Throttled routes allow 5 requests per minute per IP. Reset password isn't throttled on purpose: its token is 32 random bytes, so there's nothing to guess.
 
 ## How it works (short version)
 
@@ -66,15 +66,17 @@ Throttled routes allow 5 requests per minute per IP.
 - **Sessions** live in the `sessions` table. The browser gets a random session ID in an `httpOnly`, `SameSite=Lax` cookie. The database stores only a SHA-256 hash of it, so a leaked database can't be used to hijack sessions.
 - **Verification and reset tokens** follow the same pattern: the raw token goes in the email, only its hash is stored, and each one expires and works once.
 - **Logout** deletes the session row, so it's dead immediately, everywhere.
+- **CSRF:** the cookie is `SameSite=Lax`, and a middleware rejects any state-changing request whose `Origin` isn't `FRONTEND_URL`.
 - **Password reset** kills every session. **Password change** kills every session except the current one.
+- **Roles:** every user has a `role` (`user` by default). `RolesGuard` checks it on every request, so a role change counts right away.
 
 ## Project structure
 
 ```
 src/
-  auth/            controller, service, guards, decorators, DTOs, utils
+  auth/            controller, service, guards, decorators, DTOs, types
   mail/            Resend wrapper + Handlebars templates
   database/        Drizzle module + schema (users, sessions, verification_tokens)
-  common/          response interceptor, exception filter, shared decorators
+  common/          response interceptor, exception filter, Origin check middleware, shared decorators
 drizzle/           generated SQL migrations
 ```

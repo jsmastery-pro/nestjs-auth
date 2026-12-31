@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import { ROLES_KEY } from '../decorators/roles.decorator';
 import { UserType } from '../types/user.type';
 
 @Injectable()
@@ -13,9 +14,9 @@ export class RolesGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    // Read the roles required by this route (set by @Roles)
+    // Read the roles this route allows (set by @Roles)
     const requiredRoles = this.reflector.get<string[]>(
-      'roles',
+      ROLES_KEY,
       context.getHandler(),
     );
 
@@ -24,7 +25,7 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    // The AuthGuard already put the user on the request
+    // The AuthGuard runs first, and already put the user on the request
     const request = context
       .switchToHttp()
       .getRequest<Request & { user?: UserType }>();

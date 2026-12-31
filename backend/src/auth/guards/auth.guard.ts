@@ -6,33 +6,38 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { createHash } from 'crypto';
 import { and, eq, gt } from 'drizzle-orm';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { DRIZZLE } from '../../database/database.module';
 import * as schema from '../../database/schema';
-import { hashToken } from '../utils/token.util';
-import { SESSION_COOKIE } from '../utils/session-cookie.util';
+import { UserType } from '../types/user.type';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(@Inject(DRIZZLE) private db: NodePgDatabase<typeof schema>) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<Request>();
+    const request = context
+      .switchToHttp()
+      .getRequest<Request & { user?: UserType }>();
 
-    // 1. Read the raw session id from the cookie
-    const sessionId = request.cookies?.[SESSION_COOKIE] as string | undefined;
+    const sessionId = request.cookies?.['session_id'] as string | undefined;
+
     if (!sessionId) {
       throw new UnauthorizedException('Not authenticated');
     }
 
-    // 2. Hash it the same way we stored it, then look it up (must be unexpired)
+    const hashedSessionId = createHash('sha256')
+      .update(sessionId)
+      .digest('hex');
+
     const [session] = await this.db
       .select()
       .from(schema.sessions)
       .where(
         and(
-          eq(schema.sessions.hashedSessionId, hashToken(sessionId)),
+          eq(schema.sessions.hashedSessionId, hashedSessionId),
           gt(schema.sessions.expiresAt, new Date()),
         ),
       );
@@ -41,8 +46,6 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('Invalid or expired session');
     }
 
-    // 3. Load the user fresh on every request (so role changes and
-    //    deleted users take effect immediately) and attach it.
     const [user] = await this.db
       .select()
       .from(schema.users)
@@ -52,9 +55,8 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException('User no longer exists');
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password, ...safeUser } = user;
-    request['user'] = safeUser;
+    const { password: _password, ...safeUser } = user;
+    request.user = safeUser;
 
     return true;
   }
