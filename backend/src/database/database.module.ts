@@ -14,8 +14,14 @@ export const DRIZZLE = Symbol('drizzle-connection');
       useFactory: async (configService: ConfigService) => {
         const logger = new Logger('DatabaseModule');
         const pool = new Pool({
-          connectionString: configService.get<string>('DATABASE_URL'),
+          connectionString: configService.getOrThrow<string>('DATABASE_URL'),
         });
+
+        // If Postgres drops an idle connection (a restart, a network blip),
+        // log it instead of letting it crash the whole app.
+        pool.on('error', (err) =>
+          logger.error(`Postgres connection error: ${err.message}`),
+        );
 
         await pool.query('SELECT 1');
         logger.log('✅ Database connected');

@@ -20,13 +20,17 @@ export class MailService {
     return template(data);
   }
 
-  private async send(to: string, subject: string, html: string) {
+  async sendVerificationEmail(to: string, name: string, token: string) {
+    // The link opens a frontend page, which then calls POST /auth/verify.
+    const verifyUrl = `${this.configService.get('FRONTEND_URL')}/verify-email?token=${token}`;
+
+    const html = this.renderTemplate('verification', { name, verifyUrl });
+
     // Resend doesn't throw on failure, it returns { error }.
-    // Without this check, a failed email looks like a success.
     const { error } = await this.resend.emails.send({
       from: this.configService.get<string>('EMAIL_FROM')!,
       to,
-      subject,
+      subject: 'Verify your email',
       html,
     });
 
@@ -35,17 +39,22 @@ export class MailService {
     }
   }
 
-  async sendVerificationEmail(to: string, name: string, token: string) {
-    // The link opens a frontend page, which then calls POST /auth/verify.
-    const verifyUrl = `${this.configService.get('FRONTEND_URL')}/verify-email?token=${token}`;
-    const html = this.renderTemplate('verification', { name, verifyUrl });
-    await this.send(to, 'Verify your email', html);
-  }
-
   async sendPasswordResetEmail(to: string, name: string, token: string) {
-    // The link opens the frontend reset form, which calls POST /auth/reset-password.
+    // Same idea as verification: the link opens the frontend's reset page,
+    // which sends the token and the new password to POST /auth/reset-password.
     const resetUrl = `${this.configService.get('FRONTEND_URL')}/reset-password?token=${token}`;
+
     const html = this.renderTemplate('password-reset', { name, resetUrl });
-    await this.send(to, 'Reset your password', html);
+
+    const { error } = await this.resend.emails.send({
+      from: this.configService.get<string>('EMAIL_FROM')!,
+      to,
+      subject: 'Reset your password',
+      html,
+    });
+
+    if (error) {
+      throw new Error(`Email to ${to} failed: ${error.message}`);
+    }
   }
 }
